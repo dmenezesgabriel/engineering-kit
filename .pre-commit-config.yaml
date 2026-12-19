@@ -18,6 +18,12 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: doc-drift
+        name: Doc framework invariants (ekit drift)
+        entry: ekit drift . --min-severity error --summary
+        language: system
+        pass_filenames: false
+        always_run: true
       # Conventional Commits decide the release (see CHANGELOG.md), so a
       # message cz cannot parse is rejected before it lands.
       - id: commit-message
