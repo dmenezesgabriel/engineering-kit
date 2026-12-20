@@ -1,5 +1,7 @@
 # Quality gate and commit-message lint on every PR and push to master.
 # Releases are cut by merging the release-please PR (release.yml).
+# Pin runners to explicit LTS (`ubuntu-24.04`), never floating `ubuntu-latest`,
+# so upstream GitHub runner image rollouts cannot break CI without an explicit PR.
 name: CI
 
 on:
@@ -17,7 +19,8 @@ concurrency:
 jobs:
   quality:
     name: Quality gate and skill validation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -40,7 +43,8 @@ jobs:
 
   commits:
     name: Conventional Commit messages
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
