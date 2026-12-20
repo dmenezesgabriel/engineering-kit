@@ -62,7 +62,7 @@ jobs:
           if [[ "$BASE" =~ ^0+$ ]]; then BASE="$HEAD~1"; fi
           uv run --locked cz check --rev-range "$BASE..$HEAD"
 
-  doc-framework:
+  spec-framework:
     permissions:
       contents: read
-    uses: dmenezesgabriel/reusable-actions/.github/workflows/doc-framework.yml@2e70a290b5097f765ef439f85342bca96688b9f0 # v0.1.1
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/spec-framework.yml@e7848639730b48aae6d1cd2eb0b642aa8a2eee95 # v0.1.2
