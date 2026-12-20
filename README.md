@@ -20,7 +20,14 @@ npx skills@latest update                                                       #
 
 Install all skills, not a subset: `engineering-mode` routes to the others through relative links (`../tdd/SKILL.md`). On a small change, invoke `/engineering-mode` explicitly; on one-line requests agents load it on their own in fewer than half of the runs (see "Outcome evals").
 
-Releases follow the release PR convention, with [release-please](https://github.com/googleapis/release-please). Every commit must be a [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/): the commit hooks and CI (`cz check`) reject anything else. Each push to `master` updates one open `chore: release X.Y.Z` PR with the next version (`.release-please-manifest.json`) and the new [`CHANGELOG.md`](CHANGELOG.md) entries. Merging that PR tags `vX.Y.Z` and creates the GitHub Release; nothing is pushed to `master` without review. `feat:` (new skill or check) releases a minor version. `fix:` (a change to what a skill tells the agent, or a script fix) releases a patch. `feat!:` or a `BREAKING CHANGE:` footer (skill renamed or removed, script output changed) is breaking, which bumps the minor version while the kit is 0.x. `docs:`, `test:`, `build:`, `ci:` and `chore:` release nothing.
+Releases follow the release PR convention, with [release-please](https://github.com/googleapis/release-please). Every commit must be a [Conventional Commit](https://www.conventionalcommits.org/en/v1.0.0/): the commit hooks and CI (`cz check`) reject anything else. Each push to `master` updates one open `chore: release X.Y.Z` PR with the next version (`.release-please-manifest.json`) and the new [`CHANGELOG.md`](CHANGELOG.md) entries. Merging that PR tags `vX.Y.Z`, creates the GitHub Release, builds the wheel and sdist, signs SLSA build provenance attestations (`actions/attest-build-provenance`), and attaches the artifacts with `SHA256SUMS.txt`; nothing is pushed to `master` without review. `feat:` (new skill or check) releases a minor version. `fix:` (a change to what a skill tells the agent, or a script fix) releases a patch. `feat!:` or a `BREAKING CHANGE:` footer (skill renamed or removed, script output changed) is breaking, which bumps the minor version while the kit is 0.x. `docs:`, `test:`, `build:`, `ci:` and `chore:` release nothing.
+
+Verify any downloaded release artifact against its checksum and SLSA build provenance:
+
+```bash
+sha256sum -c SHA256SUMS.txt
+gh attestation verify engineering_kit-*.whl --repo dmenezesgabriel/engineering-kit
+```
 
 ## Trigger evals
 
