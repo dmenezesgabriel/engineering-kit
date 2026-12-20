@@ -2,15 +2,14 @@
 # "chore: release X.Y.Z" PR with the version (.release-please-manifest.json) and
 # CHANGELOG.md entries that the Conventional Commits since the last release call for.
 # Merging that PR tags vX.Y.Z and creates the GitHub Release. Nothing is pushed to
-# master without review.
+# master without review. Pin runners to explicit LTS (`ubuntu-24.04`), never `ubuntu-latest`.
 name: Release
 
 on:
   push:
     branches: [master]
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: release
@@ -19,7 +18,8 @@ concurrency:
 jobs:
   release-please:
     name: Release PR and GitHub Release
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write # create the vX.Y.Z tag and GitHub Release
       pull-requests: write # open and update the release PR

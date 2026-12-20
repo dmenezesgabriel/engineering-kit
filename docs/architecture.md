@@ -30,6 +30,7 @@ An [arc42](https://arc42.org/documentation/) description of `engineering-kit`: a
 | Every skill follows the Agent Skills spec (`skills/<name>/SKILL.md`, <=500 lines, references one level deep) | `CLAUDE.md` & `scripts/validate-skills.sh` |
 | Every commit uses Conventional Commits (`cz check`) so `release-please` cuts versioned releases automatically | `README.md` & `.pre-commit-config.yaml` |
 | `skills/` is the single source of truth bundled into `engineering_kit/_bundled/skills` at wheel build time | `pyproject.toml` |
+| GitHub Actions workflows pin explicit LTS runners (`ubuntu-24.04`, never floating `ubuntu-latest`), 40-char action SHAs, default-deny `permissions: {}`, `persist-credentials: false`, explicit `timeout-minutes`, and Dependabot 7-day cooldowns | `.github/workflows/` & `.github/dependabot.yml` |
 
 ## 3. Context and scope
 
