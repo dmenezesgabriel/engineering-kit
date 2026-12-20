@@ -52,7 +52,7 @@ dev = [
 [tool.uv]
 # Supply-chain guards: nothing released after this date is resolvable, and
 # uv.lock pins every external artifact by hash. Update the cutoff deliberately.
-exclude-newer = "2026-11-01T00:00:00Z"
+exclude-newer = "2026-12-01T00:00:00Z"
 
 [tool.pytest.ini_options]
 testpaths = ["src", "skills", "evals"]

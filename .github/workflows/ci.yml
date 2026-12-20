@@ -7,8 +7,7 @@ on:
   push:
     branches: [master]
 
-permissions:
-  contents: read
+permissions: {}
 
 # A newer push to the same PR or branch supersedes an older run.
 concurrency:
@@ -19,6 +18,8 @@ jobs:
   quality:
     name: Quality gate and skill validation
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,6 +41,8 @@ jobs:
   commits:
     name: Conventional Commit messages
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,3 +61,8 @@ jobs:
           # A push that creates the branch has no "before"; check only its tip.
           if [[ "$BASE" =~ ^0+$ ]]; then BASE="$HEAD~1"; fi
           uv run --locked cz check --rev-range "$BASE..$HEAD"
+
+  doc-framework:
+    permissions:
+      contents: read
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/doc-framework.yml@2e70a290b5097f765ef439f85342bca96688b9f0 # v0.1.1
