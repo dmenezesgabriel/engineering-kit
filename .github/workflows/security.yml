@@ -19,6 +19,6 @@ jobs:
   security:
     permissions:
       contents: read
-    uses: dmenezesgabriel/reusable-actions/.github/workflows/security-repo.yml@6ae640ae15a1e5ac183c2cc9ede7a982241684e1 # v0.2.1
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/security-repo.yml@83e092cdfc061ee5a77fa77b2a62f8b44cc8475c # v0.2.2
     with:
       osv_lockfiles: "uv.lock"
