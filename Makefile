@@ -2,7 +2,7 @@
 # Everything resolves from uv.lock (hash-verified wheels; see [tool.uv] guards).
 UV = uv run --locked
 
-.PHONY: sync test lint types security audit actions deadcode deps complexity shell check commit-check mutmut validate
+.PHONY: sync test lint types security audit actions deadcode deps complexity shell floor check commit-check mutmut validate
 
 sync:
 	@uv sync --locked
@@ -40,6 +40,15 @@ complexity:
 
 shell:
 	@$(UV) shellcheck scripts/*.sh .githooks/pre-commit .githooks/commit-msg
+
+# Run every skill script suite on the oldest interpreter the PEP 723 headers promise.
+# The project venv is Python 3.11+, so --no-project resolves a bare 3.10 with only the script deps.
+FLOOR_PYTHON = 3.10
+floor:
+	@for d in skills/*/scripts; do \
+		echo "== $$d"; \
+		(cd "$$d" && uv run --no-project --python $(FLOOR_PYTHON) --with tree-sitter-language-pack==1.22.1 --with jinja2==3.1.6 python -I -m unittest discover -s .) || exit $$?; \
+	done
 
 # Full gate; `audit` hits the network, so run deliberately rather than per-commit.
 check: test lint types security deadcode deps complexity shell audit actions

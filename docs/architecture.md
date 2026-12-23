@@ -79,6 +79,7 @@ Recorded as MADR 4.0 documents under [`adr/`](adr/), starting with [ADR-0001](ad
 | --- | --- | --- |
 | Full local gate | `make commit-check` | `pytest` (>=90% branch cov), `ruff`, strict `pyright`, `bandit`, `vulture`, `radon`, `xenon`, `deptry` all exit 0 |
 | Full CI gate | `make check` | `make commit-check` + `pip-audit` exit 0 |
+| Python 3.10 floor (CI job `python-floor`) | `make floor` | Every `skills/*/scripts` unittest suite passes on Python 3.10 |
 | Skill spec validation | `scripts/validate-skills.sh` | All 31 skills valid (exit 0) |
 | Doc invariants | `ekit drift . --min-severity error` | Exit 0 |
 | Commit message format | `uv run --locked cz check --commit-msg-file <msg>` | Valid Conventional Commit |

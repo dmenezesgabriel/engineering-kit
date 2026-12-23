@@ -78,6 +78,12 @@ def _handler_body_kind(handler: ast.ExceptHandler) -> str | None:
         return "return"
     return None
 
+# `ast.TryStar` (`try/except*`) exists only on 3.11+, but the PEP 723 header floor is 3.10.
+# Both node types expose `.handlers`, so the tuple is typed as `Try` for the type checker.
+_TRY_NODES: tuple[type[ast.Try], ...] = tuple(
+    node_type for node_type in (ast.Try, getattr(ast, "TryStar", None)) if node_type is not None
+)
+
 
 def find_swallowed(source: str, path: str) -> list[Finding]:
     """Exception handlers in Python `source` whose body is empty or only returns.
@@ -90,7 +96,7 @@ def find_swallowed(source: str, path: str) -> list[Finding]:
     parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
     findings: list[Finding] = []
     for node in ast.walk(tree):
-        if not isinstance(node, (ast.Try, ast.TryStar)):
+        if not isinstance(node, _TRY_NODES):
             continue
         for handler in node.handlers:
             kind = _handler_body_kind(handler)
