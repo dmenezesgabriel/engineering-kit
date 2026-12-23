@@ -34,7 +34,7 @@ An [arc42](https://arc42.org/documentation/) description of `engineering-kit`: a
 
 ## 3. Context and scope
 
-- **Developers & autonomous workers** invoke `ekit` on target repositories (directly, via `autopilot`'s `extends: integrations/autopilot/doc-framework.yaml`, pre-commit hooks, or GitHub Actions).
+- **Developers & autonomous workers** invoke `ekit` on target repositories (directly, via `autopilot`'s `extends: integrations/autopilot/doc-framework.yaml`, pre-commit hooks, or the `spec-framework.yml` reusable workflow in `dmenezesgabriel/reusable-actions`, called from CI as in `skills/init-doc-framework/SKILL.md`).
 - **Agent harnesses** (Claude Code, Devin, OpenCode, Antigravity, Cursor) discover skills from `skills/<name>/SKILL.md` and route through `engineering-mode`.
 - **CI / release automation** validates every PR via `.github/workflows/ci.yml` and cuts versioned releases via `release-please` (`.github/workflows/release.yml`).
 
@@ -48,7 +48,7 @@ An [arc42](https://arc42.org/documentation/) description of `engineering-kit`: a
 
 - `skills/` — 31 Agent Skills: `engineering-mode` router, `tdd`, 19 `principle-*` skills, 6 `find-*` AST code-smell scanners (Python stdlib + tree-sitter for TS/JS/Java/Kotlin), and 3 doc-framework skills (`init-doc-framework`, `slice-session`, `find-doc-drift`).
 - `src/engineering_kit/` — Installable Python package (`cli.py`, `_loader.py`, `__init__.py`, `test_cli.py`) exposing `ekit` / `engineering-kit` entry points.
-- `integrations/` — Reusable overlays for `autopilot`, `pre-commit`, and GitHub Actions.
+- `integrations/` — Reusable overlays for `autopilot` and `pre-commit`. GitHub Actions CI lives in the external reusable workflow, not here, so every runner, timeout, and action pin is audited in one place.
 - `evals/` — Trigger and outcome evaluation harness (`evals/triggers/`) with train/validation/fresh splits and deterministic outcome checks.
 - `scripts/` — Skill validation (`validate-skills.sh`, `install-validator.sh`).
 

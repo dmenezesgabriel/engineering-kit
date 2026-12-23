@@ -49,7 +49,18 @@ Run both deterministic sibling checks before finishing:
 
 To enforce these invariants automatically on every commit, PR, and autopilot iteration, copy or extend the templates in `engineering-kit`:
 - Local pre-commit: `integrations/pre-commit/doc-framework-hook.yaml` (`ekit drift . --min-severity error --git-staged`)
-- GitHub Actions CI: `integrations/github-actions/doc-framework.yml` (`ekit drift . --min-severity error --summary`)
+- GitHub Actions CI: call the reusable workflow (runs `ekit drift . --rev HEAD --min-severity error --summary` on a pinned runner with a timeout; pin both the workflow and `ekit_ref` to a full SHA, since `ekit_ref` defaults to `master`):
+
+  ```yaml
+  jobs:
+    spec-framework:
+      permissions:
+        contents: read
+      uses: dmenezesgabriel/reusable-actions/.github/workflows/spec-framework.yml@e7848639730b48aae6d1cd2eb0b642aa8a2eee95 # v0.1.2
+      with:
+        ekit_ref: 358a45a8da81b9db17b3e063e3b6c51d83d69165 # v0.2.0
+  ```
+
 - Autopilot: `integrations/autopilot/doc-framework.yaml` (`extends:` overlay adding `ekit orient` rule + pre-finish `finish.checks` `--rev {{head}}` check)
 
 From here, execute every slice task through [slice-session](../slice-session/SKILL.md).
