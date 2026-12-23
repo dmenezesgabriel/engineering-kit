@@ -10,6 +10,7 @@ from pathlib import Path
 
 from doc_drift_support import finding_codes, minimal_clean_repo, write_file
 from find_doc_drift import (
+    CONFIG_FILE_NAME,
     discover_layout,
     main,
     parse_backlog_rows,
@@ -29,14 +30,18 @@ class WhenDiscoveringLayout(unittest.TestCase):
             self.assertEqual(layout.architecture, root / "maintainer/architecture.md")
             self.assertEqual(layout.architecture_dir, root / "maintainer/architecture")
 
-    def test_honors_agent_harness_json_overrides(self) -> None:
+    def test_config_file_name_is_the_documented_public_contract(self) -> None:
+        # Pinned literal: other tests import the constant, so only this one catches a wrong value.
+        self.assertEqual(CONFIG_FILE_NAME, ".engineering-kit.json")
+
+    def test_honors_config_file_overrides(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             write_file(root, "custom/board.md", "| # | Work | Status |\n| --- | --- | --- |\n| M1 | X | open ← next |\n")
             write_file(root, "custom/refs/demo/a.py", "x = 1\n")
             write_file(
                 root,
-                ".agent-harness.json",
+                CONFIG_FILE_NAME,
                 json.dumps({"docs": {"backlog": "custom/board.md", "research_dirs": ["custom/refs"]}}),
             )
             layout = discover_layout(root)
@@ -46,10 +51,10 @@ class WhenDiscoveringLayout(unittest.TestCase):
     def test_rejects_malformed_config_types(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            write_file(root, ".agent-harness.json", json.dumps(["not-an-object"]))
+            write_file(root, CONFIG_FILE_NAME, json.dumps(["not-an-object"]))
             with self.assertRaises(ValueError):
                 discover_layout(root)
-            write_file(root, ".agent-harness.json", json.dumps({"docs": "not-an-object"}))
+            write_file(root, CONFIG_FILE_NAME, json.dumps({"docs": "not-an-object"}))
             with self.assertRaises(ValueError):
                 discover_layout(root)
 

@@ -26,7 +26,7 @@ No configuration file is required. The scanner discovers:
 - Reference repos: `research_repo/` or `research_repos/`
 - Source comments: `src/`, `app/src/`, `lib/` (Python via stdlib `tokenize`, C-family `//` and `/* */` comments only; strings and vendor/build trees skipped; override via `code_dirs`)
 
-To override any path or exempt prefixes from `--git-staged` PRD-history checks, add `.agent-harness.json` at the repo root:
+To override any path or exempt prefixes from `--git-staged` PRD-history checks, add `.engineering-kit.json` at the repo root:
 
 ```json
 {

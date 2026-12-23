@@ -10,4 +10,4 @@ repos:
         language: system
         pass_filenames: false
         always_run: false
-        files: '^(docs|maintainer|src|app/src|lib|\.agent-harness\.json)'
+        files: '^(docs|maintainer|src|app/src|lib|\.engineering-kit\.json)'

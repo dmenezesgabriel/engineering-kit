@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from doc_drift_support import commit_all, finding_codes, minimal_clean_repo, run_cli, write_file
-from find_doc_drift import run_audit
+from find_doc_drift import CONFIG_FILE_NAME, run_audit
 
 _LEAKING_ADR = (
     "# ADR-0002 — Leak\n\nStatus: accepted\nDate: 2026-01-02\n\n"
@@ -14,11 +14,11 @@ _LEAKING_ADR = (
 
 
 def _custom_layout_repo(root: Path) -> None:
-    """Docs live under `handbook/` and `decisions/`, found only through `.agent-harness.json`."""
+    """Docs live under `handbook/` and `decisions/`, found only through `CONFIG_FILE_NAME`."""
     write_file(root, "handbook/board.md", "| ID | Capability | State |\n| --- | --- | --- |\n| SL-001 | A | open ← next |\n")
     write_file(root, "decisions/0002-leak.md", _LEAKING_ADR)
     config = {"docs": {"backlog": "handbook/board.md", "adr_dir": "decisions"}}
-    write_file(root, ".agent-harness.json", json.dumps(config))
+    write_file(root, CONFIG_FILE_NAME, json.dumps(config))
 
 
 class WhenAuditingConfiguredDocPathsAtRev(unittest.TestCase):
@@ -47,7 +47,7 @@ class WhenAuditingConfiguredDocPathsAtRev(unittest.TestCase):
             root = Path(tmp)
             _custom_layout_repo(root)
             write_file(root, "specs/SL-009-x.md", "# SL-009\n\nTBD\n")
-            write_file(root, ".agent-harness.json", json.dumps({"docs": {
+            write_file(root, CONFIG_FILE_NAME, json.dumps({"docs": {
                 "backlog": "handbook/board.md", "adr_dir": "decisions", "prd_dir": "specs",
             }}))
             commit_all(root)
@@ -58,7 +58,7 @@ class WhenAuditingConfiguredDocPathsAtRev(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _custom_layout_repo(root)
-            write_file(root, ".agent-harness.json", json.dumps({"docs": {"adr_dir": "  decisions  "}}))
+            write_file(root, CONFIG_FILE_NAME, json.dumps({"docs": {"adr_dir": "  decisions  "}}))
             commit_all(root)
             self.assertEqual(finding_codes(run_audit(root, scope="adr", rev="HEAD")), ["adr.ephemeral_reference"])
 
@@ -67,7 +67,7 @@ class WhenAuditingConfiguredDocPathsAtRev(unittest.TestCase):
             root = Path(tmp)
             _custom_layout_repo(root)
             docs = {"adr_dir": "decisions", "research_dirs": ["refs"], "exempt_ship_prefixes": 3, "backlog": "", "code_dirs": "src/"}
-            write_file(root, ".agent-harness.json", json.dumps({"docs": docs}))
+            write_file(root, CONFIG_FILE_NAME, json.dumps({"docs": docs}))
             commit_all(root)
             self.assertEqual(finding_codes(run_audit(root, scope="adr", rev="HEAD")), ["adr.ephemeral_reference"])
 
@@ -76,7 +76,7 @@ class WhenAuditingConfiguredDocPathsAtRev(unittest.TestCase):
             root = Path(tmp)
             _custom_layout_repo(root)
             write_file(root, "handbook/records/adr/0002-leak.md", _LEAKING_ADR)
-            write_file(root, ".agent-harness.json", json.dumps({"docs": {"adr_dir": "handbook/records/adr"}}))
+            write_file(root, CONFIG_FILE_NAME, json.dumps({"docs": {"adr_dir": "handbook/records/adr"}}))
             commit_all(root)
             findings = run_audit(root, scope="adr", rev="HEAD")
             self.assertEqual([f.path for f in findings], ["handbook/records/adr/0002-leak.md"])
@@ -86,7 +86,7 @@ class WhenAuditingConfiguredDocPathsAtRev(unittest.TestCase):
             root = Path(tmp)
             _custom_layout_repo(root)
             docs = {"code_dirs": ["src"], "exempt_ship_prefixes": 3, "adr_dir": "decisions"}
-            write_file(root, ".agent-harness.json", json.dumps({"docs": docs}))
+            write_file(root, CONFIG_FILE_NAME, json.dumps({"docs": docs}))
             commit_all(root)
             self.assertEqual(finding_codes(run_audit(root, scope="adr", rev="HEAD")), ["adr.ephemeral_reference"])
 
@@ -94,7 +94,7 @@ class WhenAuditingConfiguredDocPathsAtRev(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             minimal_clean_repo(root)
-            write_file(root, ".agent-harness.json", json.dumps({"docs": {"adr_dir": "ghost/adr"}}))
+            write_file(root, CONFIG_FILE_NAME, json.dumps({"docs": {"adr_dir": "ghost/adr"}}))
             commit_all(root)
             write_file(root, "ghost/adr/0003-wip.md", _LEAKING_ADR)  # uncommitted: must stay invisible
             self.assertEqual(run_audit(root, scope="adr", rev="HEAD"), [])
@@ -103,7 +103,7 @@ class WhenAuditingConfiguredDocPathsAtRev(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             minimal_clean_repo(root)
-            write_file(root, ".agent-harness.json", json.dumps(["not-an-object"]))
+            write_file(root, CONFIG_FILE_NAME, json.dumps(["not-an-object"]))
             commit_all(root)
             rc, out, err = run_cli(str(root), "--rev", "HEAD")
             self.assertEqual((rc, out), (2, ""))
@@ -113,7 +113,7 @@ class WhenAuditingConfiguredDocPathsAtRev(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             minimal_clean_repo(root)
-            write_file(root, ".agent-harness.json", json.dumps({"docs": "oops"}))
+            write_file(root, CONFIG_FILE_NAME, json.dumps({"docs": "oops"}))
             commit_all(root)
             rc, _, err = run_cli(str(root), "--rev", "HEAD")
             self.assertEqual(rc, 2)
@@ -123,7 +123,7 @@ class WhenAuditingConfiguredDocPathsAtRev(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             minimal_clean_repo(root)
-            write_file(root, ".agent-harness.json", "{not json")
+            write_file(root, CONFIG_FILE_NAME, "{not json")
             commit_all(root)
             rc, out, err = run_cli(str(root), "--rev", "HEAD")
             self.assertEqual((rc, out), (2, ""))
