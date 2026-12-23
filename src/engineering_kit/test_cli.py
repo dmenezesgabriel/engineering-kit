@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from engineering_kit import __version__
-from engineering_kit._loader import list_skills, load_script_main, skills_root
+from engineering_kit._loader import list_skills, load_script_main, load_script_module, skills_root
 from engineering_kit.cli import main
 
 
@@ -97,9 +97,16 @@ class WhenInvokingEkitCli(unittest.TestCase):
                     self.assertEqual(rc, 0, err)
                     self.assertEqual(out.strip(), "")
 
+    def test_loader_returns_one_cached_module_per_script(self) -> None:
+        module = load_script_module("find-doc-drift", "find_doc_drift")
+        self.assertIs(module, load_script_module("find-doc-drift", "find_doc_drift"))
+        self.assertIs(module.main, load_script_main("find-doc-drift", "find_doc_drift"))
+
     def test_loader_rejects_missing_script(self) -> None:
         with self.assertRaises(FileNotFoundError):
             load_script_main("find-doc-drift", "does_not_exist")
+        with self.assertRaises(FileNotFoundError):
+            load_script_module("find-doc-drift", "does_not_exist")
 
 
 if __name__ == "__main__":

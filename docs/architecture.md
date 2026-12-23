@@ -71,7 +71,10 @@ An [arc42](https://arc42.org/documentation/) description of `engineering-kit`: a
 
 ## 9. Architecture decisions
 
-Recorded as MADR 4.0 documents under [`adr/`](adr/), starting with [ADR-0001](adr/0001-split-durable-decisions-from-ephemeral-build-evidence.md).
+Recorded as MADR 4.0 documents under [`adr/`](adr/):
+
+- [ADR-0001](adr/0001-split-durable-decisions-from-ephemeral-build-evidence.md) — split durable decisions from ephemeral build evidence.
+- [ADR-0002](adr/0002-keep-per-skill-copies-of-shared-script-helpers.md) — keep per-skill copies of shared script helpers, enforced by parity tests.
 
 ## 10. Quality requirements
 

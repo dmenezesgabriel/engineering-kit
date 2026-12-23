@@ -5,6 +5,7 @@ import importlib.util
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from types import ModuleType
 from typing import cast
 
 ScriptMain = Callable[[list[str]], int]
@@ -28,8 +29,11 @@ def list_skills() -> list[str]:
     return sorted(entry.name for entry in root.iterdir() if entry.is_dir() and (entry / "SKILL.md").is_file())
 
 
-def load_script_main(skill: str, script: str) -> ScriptMain:
-    """Import a skill script by file path and return its `main(argv)` entry point."""
+def load_script_module(skill: str, script: str) -> ModuleType:
+    """Import a skill script by file path, once, under `engineering_kit._scripts.<script>`.
+
+    Example: `load_script_module("find-doc-drift", "find_doc_drift").parse_backlog_rows`.
+    """
     script_path = skills_root() / skill / "scripts" / f"{script}.py"
     if not script_path.is_file():
         raise FileNotFoundError(f"skill script not found: {script_path}")
@@ -37,7 +41,7 @@ def load_script_main(skill: str, script: str) -> ScriptMain:
     mod_name = f"engineering_kit._scripts.{script}"
     existing = sys.modules.get(mod_name)
     if existing is not None:
-        return cast(ScriptMain, existing.main)
+        return existing
 
     spec = importlib.util.spec_from_file_location(mod_name, script_path)
     if spec is None or spec.loader is None:
@@ -45,4 +49,9 @@ def load_script_main(skill: str, script: str) -> ScriptMain:
     module = importlib.util.module_from_spec(spec)
     sys.modules[mod_name] = module
     spec.loader.exec_module(module)
-    return cast(ScriptMain, module.main)
+    return module
+
+
+def load_script_main(skill: str, script: str) -> ScriptMain:
+    """Import a skill script by file path and return its `main(argv)` entry point."""
+    return cast(ScriptMain, load_script_module(skill, script).main)

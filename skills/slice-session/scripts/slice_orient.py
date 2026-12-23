@@ -188,13 +188,14 @@ def parse_backlog_items(markdown: str) -> list[BacklogItem]:
         if detected is not None:
             cols = detected
             continue
-        if cols is None or max(cols[0], cols[1], cols[2]) >= len(cells):
+        # Row identity needs only the ID and state cells, like find-doc-drift (ADR-0002); a short row has no summary.
+        if cols is None or max(cols[0], cols[2]) >= len(cells):
             continue
         item_id = _clean_item_id(cells[cols[0]], allow_label=cols[3])
         if item_id is None:
             continue
         state = cells[cols[2]]
-        summary = cells[cols[1]]
+        summary = cells[cols[1]] if cols[1] < len(cells) else ""
         if len(summary) > 240:
             summary = summary[:237].rstrip() + "..."
         norm_state = state.strip("`* ").lower()
