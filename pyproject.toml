@@ -125,6 +125,7 @@ name = "cz_conventional_commits"
 [tool.deptry]
 known_first_party = [
     "engineering_kit",
+    "doc_drift_support",
     "find_doc_drift",
     "find_feature_envy",
     "find_nested_branches",
