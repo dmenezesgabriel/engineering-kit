@@ -15,7 +15,7 @@ An [arc42](https://arc42.org/documentation/) description of `engineering-kit`: a
 | **Spec fidelity** | Every skill passes `skills-ref` (`scripts/validate-skills.sh`) with zero harness-specific frontmatter fields |
 | **Determinism & low dependency footprint** | Wheel runtime dependencies stay minimal (`jinja2`, `tree-sitter-language-pack`), pinned by hash in `uv.lock`, and scanners emit machine-readable deterministic output |
 | **Empirical rigor** | Skill descriptions and router changes are validated against held-out trigger and outcome evals (`evals/triggers/`) before adoption |
-| **Strict code quality** | >=90% branch coverage, strict `pyright`, `ruff`, `bandit`, `vulture`, `radon`/`xenon`, `deptry`, and zero self-check findings across all 6 `ekit check` scanners |
+| **Strict code quality** | >=90% branch coverage, strict `pyright`, `ruff`, `bandit`, `vulture`, `radon`/`xenon`, `deptry`, and zero self-check findings from the `pass-through`, `swallowed-errors` and `tautological-assertions` scanners on non-test code. `nested-branches`, `feature-envy` and `train-wrecks` still report hits on that code; they are advisory and not gated (measure with `ekit check <smell> $(git ls-files 'src/*.py' 'skills/*.py' | grep -v /test_)`) |
 
 ### Out of scope
 
@@ -46,7 +46,7 @@ An [arc42](https://arc42.org/documentation/) description of `engineering-kit`: a
 
 ## 5. Building block view
 
-- `skills/` — 31 Agent Skills: `engineering-mode` router, `tdd`, 19 `principle-*` skills, 6 `find-*` AST code-smell scanners (Python stdlib + tree-sitter for TS/JS/Java/Kotlin), and 3 doc-framework skills (`init-doc-framework`, `slice-session`, `find-doc-drift`).
+- `skills/` — 31 Agent Skills: `engineering-mode` router, `tdd`, 20 `principle-*` skills, 6 `find-*` AST code-smell scanners (Python stdlib + tree-sitter for TS/JS/Java/Kotlin), and 3 doc-framework skills (`init-doc-framework`, `slice-session`, `find-doc-drift`).
 - `src/engineering_kit/` — Installable Python package (`cli.py`, `_loader.py`, `__init__.py`, `test_cli.py`) exposing `ekit` / `engineering-kit` entry points.
 - `integrations/` — Reusable overlays for `autopilot` and `pre-commit`. GitHub Actions CI lives in the external reusable workflow, not here, so every runner, timeout, and action pin is audited in one place.
 - `evals/` — Trigger and outcome evaluation harness (`evals/triggers/`) with train/validation/fresh splits and deterministic outcome checks.

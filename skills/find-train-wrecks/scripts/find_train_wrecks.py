@@ -3,7 +3,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["tree-sitter-language-pack==1.22.1"]
 # [tool.uv]
-# exclude-newer = "2026-11-01T00:00:00Z"
+# exclude-newer = "2026-12-01T00:00:00Z"
 # ///
 """Report expressions that reach through three or more links — Law of Demeter train wrecks.
 
