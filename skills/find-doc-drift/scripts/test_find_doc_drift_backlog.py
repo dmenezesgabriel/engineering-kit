@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from doc_drift_support import commit_all, run_cli, run_git, write_file
-from find_doc_drift import Finding, parse_backlog_rows, run_audit
+from find_doc_drift import CONFIG_FILE_NAME, Finding, parse_backlog_rows, run_audit
 
 _HEAD = "| ID | Capability | State |\n| --- | --- | --- |\n"
 
@@ -170,7 +170,7 @@ class WhenCheckingStagedShipHistory(unittest.TestCase):
             root = Path(tmp)
             rows_open = "| X1 | a | open |\n| R1 | b | open |\n| XY1 | c | open |\n| SX1 | d | open |\n"
             rows_done = "| X1 | a | shipped |\n| R1 | b | shipped |\n| XY1 | c | shipped |\n| SX1 | d | shipped |\n"
-            write_file(root, ".agent-harness.json", json.dumps({"docs": {"exempt_ship_prefixes": ["X"]}}))
+            write_file(root, CONFIG_FILE_NAME, json.dumps({"docs": {"exempt_ship_prefixes": ["X"]}}))
             _stage_ship(root, before=rows_open, after=rows_done)
             flagged = sorted(f.message.split()[0] for f in self._staged_findings(root))
             self.assertEqual(flagged, ["R1", "SX1", "XY1"])
