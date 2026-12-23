@@ -56,9 +56,9 @@ To enforce these invariants automatically on every commit, PR, and autopilot ite
     spec-framework:
       permissions:
         contents: read
-      uses: dmenezesgabriel/reusable-actions/.github/workflows/spec-framework.yml@6ae640ae15a1e5ac183c2cc9ede7a982241684e1 # v0.2.1
+      uses: dmenezesgabriel/reusable-actions/.github/workflows/spec-framework.yml@83e092cdfc061ee5a77fa77b2a62f8b44cc8475c # v0.2.2
       with:
-        ekit_ref: 358a45a8da81b9db17b3e063e3b6c51d83d69165 # v0.2.0
+        ekit_ref: 33e60e6150a03b8a2ccb0001b23c9d33d3819c83 # v0.3.0
   ```
 
 - Autopilot: `integrations/autopilot/doc-framework.yaml` (`extends:` overlay adding `ekit orient` rule + pre-finish `finish.checks` `--rev {{head}}` check)
