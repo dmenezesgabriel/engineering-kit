@@ -135,6 +135,15 @@ class WhenOrientingSession(unittest.TestCase):
             self.assertTrue(any("No row carries" in str(w) for w in warnings))
             self.assertTrue(any("exceed 100 bytes" in str(w) for w in warnings))
 
+    def test_row_shorter_than_header_keeps_its_id_with_an_empty_summary(self) -> None:
+        # Regression (ADR-0002): rows lacking only the summary cell were dropped, while find-doc-drift kept them.
+        md = "| Status | # | Slice |\n| --- | --- | --- |\n| open ← next | SL-001 |\n| shipped | SL-002 | Named |\n"
+        items = parse_backlog_items(md)
+        self.assertEqual([(i.item_id, i.summary, i.state, i.is_next) for i in items], [
+            ("SL-001", "", "open ← next", True),
+            ("SL-002", "Named", "shipped", False),
+        ])
+
     def test_config_file_name_is_the_documented_public_contract(self) -> None:
         # Pinned literal: other tests import the constant, so only this one catches a wrong value.
         self.assertEqual(CONFIG_FILE_NAME, ".engineering-kit.json")
