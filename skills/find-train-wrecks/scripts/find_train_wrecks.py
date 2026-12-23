@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["tree-sitter-language-pack==1.22.1"]
+# dependencies = ["tree-sitter==0.26.0", "tree-sitter-language-pack==1.22.1"]
 # [tool.uv]
 # exclude-newer = "2026-12-01T00:00:00Z"
 # ///

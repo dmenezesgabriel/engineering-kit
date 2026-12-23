@@ -47,7 +47,7 @@ FLOOR_PYTHON = 3.10
 floor:
 	@for d in skills/*/scripts; do \
 		echo "== $$d"; \
-		(cd "$$d" && uv run --no-project --python $(FLOOR_PYTHON) --with tree-sitter-language-pack==1.22.1 --with jinja2==3.1.6 python -I -m unittest discover -s .) || exit $$?; \
+		(cd "$$d" && uv run --no-project --python $(FLOOR_PYTHON) --with tree-sitter==0.26.0 --with tree-sitter-language-pack==1.22.1 --with jinja2==3.1.6 python -I -m unittest discover -s .) || exit $$?; \
 	done
 
 # Full gate; `audit` hits the network, so run deliberately rather than per-commit.
