@@ -1,27 +1,26 @@
 """Command-line contract of `main`: defaults, option effects, summary line, and exit codes."""
-import contextlib
 import json
-import os
 import tempfile
 import unittest
-from collections.abc import Generator
 from pathlib import Path
+from unittest import mock
 
 from doc_drift_support import commit_all, minimal_clean_repo, run_cli, run_git, write_file
+from find_doc_drift import Finding
 
 _WARN_ONLY_ADR = "# ADR-0003\n\nStatus: accepted\n\n## Context\nx\n## Decision\ny\n## Consequences\nz\n"
 _ERROR_ADR = "# ADR-0004\n\nStatus: accepted\nDate: 2026-01-04\n\n## Context\n`research_repos/foo/bar.ts`\n## Decision\ny\n## Consequences\nz\n"
 
 
-@contextlib.contextmanager
-def _working_directory(path: Path) -> Generator[None]:
-    """`contextlib.chdir` is 3.11+; the scripts promise a 3.10 floor."""
-    previous = Path.cwd()
-    os.chdir(path)
-    try:
-        yield
-    finally:
-        os.chdir(previous)
+class _RecordingAudit:
+    """Stands in for `run_audit` so a test can see which root `main` chose without touching process cwd."""
+
+    def __init__(self) -> None:
+        self.roots: list[Path] = []
+
+    def __call__(self, root: Path, **_options: object) -> list[Finding]:
+        self.roots.append(root)
+        return []
 
 
 def _repo_with(tmp: str, **adrs: str) -> Path:
@@ -79,11 +78,10 @@ class WhenPassingScopeAndSeverity(unittest.TestCase):
 
 class WhenPassingRootArgument(unittest.TestCase):
     def test_root_defaults_to_the_current_directory(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = _repo_with(tmp, **{"0004-leak": _ERROR_ADR})
-            with _working_directory(root):
-                rc, out, _ = run_cli("--min-severity", "error")
-            self.assertEqual((rc, json.loads(out)["code"]), (1, "adr.ephemeral_reference"))
+        audit = _RecordingAudit()
+        with mock.patch("find_doc_drift.run_audit", audit):
+            rc, out, err = run_cli("--min-severity", "error")
+        self.assertEqual((rc, out, err, audit.roots), (0, "", "", [Path.cwd().resolve()]))
 
     def test_file_as_root_exits_two_naming_the_path(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
