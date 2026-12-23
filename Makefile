@@ -32,7 +32,7 @@ deadcode:
 deps:
 	@$(UV) deptry .
 
-# Worst block today is C(14); the gate blocks D+ and keeps the average at A.
+# Worst block today is C(18) (`_kotlin_kind`); the gate blocks D+ and keeps the average at A.
 # radon reports only B+ blocks (agent-token-efficient); xenon enforces.
 complexity:
 	@$(UV) radon cc src skills evals/triggers/run_triggers.py evals/triggers/run_outcomes.py evals/triggers/outcome_checks.py -a -n B -i mutants
