@@ -2,6 +2,26 @@
 
 Written by [release-please](https://github.com/googleapis/release-please) from [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) when its release PR is merged; versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A skill renamed or removed, or a change to a script's JSON-lines output, is breaking (`feat!:` or a `BREAKING CHANGE:` footer; a minor bump while 0.x). A new skill or check is `feat:` (minor). A change to what a skill tells the agent, or a script fix, is `fix:` (patch). `docs:`, `test:`, `build:`, `ci:` and `chore:` do not cut a release.
 
+## [0.3.0](https://github.com/dmenezesgabriel/engineering-kit/compare/v0.2.0...v0.3.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* the doc-layout config file is now `.engineering-kit.json` at the repo root. `.agent-harness.json` is no longer read; rename it.
+
+### Features
+
+* rename doc-layout config .agent-harness.json to .engineering-kit.json ([#16](https://github.com/dmenezesgabriel/engineering-kit/issues/16)) ([604a6c5](https://github.com/dmenezesgabriel/engineering-kit/commit/604a6c5b1bf5e3163e1b1c7bc31f274e28f86037))
+
+
+### Bug Fixes
+
+* correct stated facts in docs and align script release cutoff ([#15](https://github.com/dmenezesgabriel/engineering-kit/issues/15)) ([76935b1](https://github.com/dmenezesgabriel/engineering-kit/commit/76935b1ba64cbd33b9897178bad4ab30cb0a8e2d))
+* **find-feature-envy:** skip library types you don't own ([#18](https://github.com/dmenezesgabriel/engineering-kit/issues/18)) ([53b6384](https://github.com/dmenezesgabriel/engineering-kit/commit/53b63845dab1f3eaf67e007401a64788b291af3b))
+* **find-scripts:** pin tree-sitter to the locked version in script headers and make floor ([#20](https://github.com/dmenezesgabriel/engineering-kit/issues/20)) ([5029859](https://github.com/dmenezesgabriel/engineering-kit/commit/50298592faa6d3f04d10e0b6ee0313a1de894882))
+* **find-swallowed-errors:** run on Python 3.10 and gate the floor in CI ([#11](https://github.com/dmenezesgabriel/engineering-kit/issues/11)) ([da8b910](https://github.com/dmenezesgabriel/engineering-kit/commit/da8b910141c62d3d852b186e59237c9c365efba4))
+* **slice-session:** keep backlog rows that lack the summary cell ([1b29885](https://github.com/dmenezesgabriel/engineering-kit/commit/1b29885eedec19d005b8ffbd60436d3fa23f8d1a))
+
 ## [0.2.0](https://github.com/dmenezesgabriel/engineering-kit/compare/v0.1.0...v0.2.0) (2026-12-21)
 
 
