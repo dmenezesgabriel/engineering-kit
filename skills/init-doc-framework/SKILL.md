@@ -56,7 +56,7 @@ To enforce these invariants automatically on every commit, PR, and autopilot ite
     spec-framework:
       permissions:
         contents: read
-      uses: dmenezesgabriel/reusable-actions/.github/workflows/spec-framework.yml@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
+      uses: dmenezesgabriel/reusable-actions/.github/workflows/spec-framework.yml@6ae640ae15a1e5ac183c2cc9ede7a982241684e1 # v0.2.1
       with:
         ekit_ref: 358a45a8da81b9db17b3e063e3b6c51d83d69165 # v0.2.0
   ```
