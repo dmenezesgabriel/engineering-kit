@@ -51,7 +51,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up uv
-        uses: dmenezesgabriel/reusable-actions/actions/setup-uv@83e092cdfc061ee5a77fa77b2a62f8b44cc8475c # v0.2.2
+        uses: dmenezesgabriel/reusable-actions/actions/setup-uv@247f9efaf06cdda4168d567ec064e93371eabc14 # v0.2.3
         with:
           # `uv build` needs no project env; skip the composite's sync.
           sync: "false"

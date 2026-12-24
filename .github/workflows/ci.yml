@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@83e092cdfc061ee5a77fa77b2a62f8b44cc8475c # v0.2.2
+      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@247f9efaf06cdda4168d567ec064e93371eabc14 # v0.2.3
       - run: scripts/install-validator.sh
       - run: make check
       - run: make validate
@@ -48,7 +48,7 @@ jobs:
         with:
           persist-credentials: false
       # `make floor` runs `uv run --no-project --python 3.10` per suite, so no project sync.
-      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@83e092cdfc061ee5a77fa77b2a62f8b44cc8475c # v0.2.2
+      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@247f9efaf06cdda4168d567ec064e93371eabc14 # v0.2.3
         with:
           sync: "false"
       # PEP 723 headers and SKILL.md promise Python >=3.10; nothing else exercises it.
@@ -65,7 +65,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@83e092cdfc061ee5a77fa77b2a62f8b44cc8475c # v0.2.2
+      - uses: dmenezesgabriel/reusable-actions/actions/setup-uv@247f9efaf06cdda4168d567ec064e93371eabc14 # v0.2.3
       - name: Every new commit is a Conventional Commit
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
@@ -78,7 +78,7 @@ jobs:
   spec-framework:
     permissions:
       contents: read
-    uses: dmenezesgabriel/reusable-actions/.github/workflows/spec-framework.yml@83e092cdfc061ee5a77fa77b2a62f8b44cc8475c # v0.2.2
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/spec-framework.yml@247f9efaf06cdda4168d567ec064e93371eabc14 # v0.2.3
     with:
       # This repo is ekit: audit with the commit under test, never mutable `master`.
       ekit_ref: ${{ github.sha }}

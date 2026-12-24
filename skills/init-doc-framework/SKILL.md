@@ -49,14 +49,14 @@ Run both deterministic sibling checks before finishing:
 
 To enforce these invariants automatically on every commit, PR, and autopilot iteration, copy or extend the templates in `engineering-kit`:
 - Local pre-commit: `integrations/pre-commit/doc-framework-hook.yaml` (`ekit drift . --min-severity error --git-staged`)
-- GitHub Actions CI: call the reusable workflow (runs `ekit drift . --rev HEAD --min-severity error --summary` on a pinned runner with a timeout; pin both the workflow and `ekit_ref` to a full SHA, since `ekit_ref` defaults to `master`):
+- GitHub Actions CI: call the reusable workflow (runs `ekit drift . --rev HEAD --min-severity error --summary` on a pinned runner with a timeout; pin the workflow to a full SHA. Leave `ekit_ref` unset to use the engineering-kit commit pinned by that reusable-actions release in `ekit-ref.txt`, or set `ekit_ref` to a full SHA to pin another version):
 
   ```yaml
   jobs:
     spec-framework:
       permissions:
         contents: read
-      uses: dmenezesgabriel/reusable-actions/.github/workflows/spec-framework.yml@83e092cdfc061ee5a77fa77b2a62f8b44cc8475c # v0.2.2
+      uses: dmenezesgabriel/reusable-actions/.github/workflows/spec-framework.yml@247f9efaf06cdda4168d567ec064e93371eabc14 # v0.2.3
       with:
         ekit_ref: 33e60e6150a03b8a2ccb0001b23c9d33d3819c83 # v0.3.0
   ```
