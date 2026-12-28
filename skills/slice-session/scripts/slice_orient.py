@@ -31,6 +31,8 @@ _ITEM_ID = re.compile(r"^([A-Z]+-?\d+[a-z0-9]*)$")
 _ADR_NUM = re.compile(r"^(\d{4})-.*\.md$")
 _ADR_REF = re.compile(r"\bADR-\d{4}\b")
 _GAP_REF = re.compile(r"\bGAP-\d+\b")
+# Stricter than `is_shipped`, which also takes "shipped (partly)": a doubtful state must hold a row back, not release it.
+_FULLY_SHIPPED = re.compile(r"shipped(\s+—.*)?$", re.IGNORECASE)
 _TASK_RE = re.compile(r"^\s*-\s+\[([ xX])\]\s+(.+?)\s*$")
 
 
@@ -170,7 +172,8 @@ def _clean_item_id(cell: str, *, allow_label: bool = False) -> str | None:
 
 
 def _needs_column(header: Sequence[str]) -> int | None:
-    return next((i for i, raw in enumerate(header) if raw.strip("`* ").lower() == "needs"), None)
+    found = [i for i, raw in enumerate(header) if raw.strip("`* ").lower() == "needs"]
+    return found[0] if len(found) == 1 else None
 
 
 def _needs_cell(cells: Sequence[str], column: int | None) -> str:
@@ -231,12 +234,17 @@ def parse_backlog_items(markdown: str) -> list[BacklogItem]:
     return items
 
 
+def _shipped_ids(items: Sequence[BacklogItem]) -> set[str]:
+    pending = {item.item_id for item in items if not _FULLY_SHIPPED.match(item.state.strip("`* "))}
+    return {item.item_id for item in items} - pending
+
+
 def ready_item_ids(items: Sequence[BacklogItem]) -> list[str]:
     """Ids of the open rows whose reviewed Needs have all shipped; a row with a blank Needs cell is never ready.
 
     Example: `ready_item_ids(parse_backlog_items(text))` -> `["SL-003", "SL-007"]`.
     """
-    shipped = {item.item_id for item in items if item.is_shipped} - {item.item_id for item in items if not item.is_shipped}
+    shipped = _shipped_ids(items)
     ready: list[str] = []
     for item in items:
         needs = _parse_needs(item.needs_cell)
@@ -349,6 +357,9 @@ def _orient_backlog(
     if marked:
         if marked[0].is_shipped:
             warnings.append(f"{marked[0].item_id} is shipped but still carries '← next'")
+        waiting_for = set(_parse_needs(marked[0].needs_cell) or ()) - _shipped_ids(items)
+        if waiting_for:
+            warnings.append(f"{marked[0].item_id} carries '← next' but needs {', '.join(sorted(waiting_for))}, which has not shipped")
         next_payload, item_warnings = _next_item_payload(layout, marked[0])
         warnings.extend(item_warnings)
     if not marked:

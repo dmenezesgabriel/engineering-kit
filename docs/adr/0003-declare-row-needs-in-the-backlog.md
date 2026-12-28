@@ -32,6 +32,7 @@ A cell holds `none`, or the ids of the rows that must ship first, separated by c
 ### Consequences
 
 - Good, because `ekit orient` lists `ready_items` and `ekit drift` rejects an unknown id, a cycle and a row shipped before its need.
+- A need counts as met only when its state is `shipped`, alone or followed by `— <note>`; wording such as `shipped (partly)` holds the row back.
 - Good, because a backlog without the column behaves as before, with no ready rows.
 - Bad, because someone must review each row, and a wrong `none` is not detected.
 - A future reader will be tempted to fill blank cells automatically. A model may propose them; a review must accept them.

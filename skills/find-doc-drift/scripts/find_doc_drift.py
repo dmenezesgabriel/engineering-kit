@@ -229,7 +229,8 @@ def _clean_item_id(cell: str, *, allow_label: bool = False) -> str | None:
 
 
 def _needs_column(header: Sequence[str]) -> int | None:
-    return next((i for i, raw in enumerate(header) if raw.strip("`* ").lower() == "needs"), None)
+    found = [i for i, raw in enumerate(header) if raw.strip("`* ").lower() == "needs"]
+    return found[0] if len(found) == 1 else None
 
 
 def _needs_cell(cells: Sequence[str], column: int | None) -> str:
