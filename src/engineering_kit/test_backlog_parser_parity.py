@@ -10,7 +10,7 @@ from typing import Protocol, cast
 
 from engineering_kit._loader import load_script_module
 
-RowKey = tuple[str, int, int, bool, bool]
+RowKey = tuple[str, int, int, bool, bool, str]
 
 
 class ParsedRow(Protocol):
@@ -21,10 +21,11 @@ class ParsedRow(Protocol):
     row_bytes: int
     is_shipped: bool
     is_next: bool
+    needs_cell: str
 
 
 def _keys(rows: Sequence[ParsedRow]) -> list[RowKey]:
-    return [(r.item_id, r.line_number, r.row_bytes, r.is_shipped, r.is_next) for r in rows]
+    return [(r.item_id, r.line_number, r.row_bytes, r.is_shipped, r.is_next, r.needs_cell) for r in rows]
 
 _REPO_BACKLOG = Path(__file__).resolve().parents[2] / "docs" / "backlog.md"
 
@@ -42,6 +43,11 @@ FIXTURES: dict[str, str] = {
         "| Other | Thing |\n| --- | --- |\n| SL-009 | ignored |\n"
     ),
     "non_id_cell_skipped": "| ID | Capability | State |\n| --- | --- | --- |\n| not an id | A | open |\n| `SL-003` | C | ~~open~~ |\n",
+    "needs_column_then_table_without_one": (
+        "| ID | Capability | Needs | State |\n| --- | --- | --- | --- |\n| SL-001 | A | none | open |\n| SL-002 | B | `SL-001`, SL-009 | open |\n\n"
+        "| ID | Capability | State |\n| --- | --- | --- |\n| SL-003 | C | open |\n"
+    ),
+    "needs_column_last_and_missing": "| ID | State | Needs |\n| --- | --- | --- |\n| SL-001 | open |\n",
     "repo_backlog": _REPO_BACKLOG.read_text(encoding="utf-8") if _REPO_BACKLOG.is_file() else "",
 }
 

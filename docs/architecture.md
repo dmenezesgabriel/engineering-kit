@@ -54,7 +54,7 @@ An [arc42](https://arc42.org/documentation/) description of `engineering-kit`: a
 
 ## 6. Runtime view
 
-1. **Orientation (`ekit orient [root]`)** — Detects `docs/` or `maintainer/` layout, reads git state, locates the next `← next` backlog row and its slice PRD task checklist, and emits structured JSON.
+1. **Orientation (`ekit orient [root]`)** — Detects `docs/` or `maintainer/` layout, reads git state, locates the next `← next` backlog row and its slice PRD task checklist, lists the rows whose declared `Needs` have all shipped, and emits structured JSON.
 2. **Drift check (`ekit drift [root] --rev HEAD --min-severity error`)** — Audits MADR sections, arc42 entry presence, backlog ledger hygiene, slice PRD links, and ephemeral reference rules; exits non-zero on violations.
 3. **Code-smell check (`ekit check <smell> [paths...]`)** — Dispatches to the matching `find-*` script for Python/TS/JS/Java/Kotlin files.
 4. **Scaffolding (`ekit init [root]`)** — Renders Jinja2 templates from `init-doc-framework/assets/templates/` without overwriting existing files unless `--force` is passed.

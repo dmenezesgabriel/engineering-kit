@@ -215,5 +215,50 @@ class WhenCheckingStagedShipHistory(unittest.TestCase):
             self.assertEqual(self._staged_findings(root), [])
 
 
+class WhenRowsDeclareNeeds(unittest.TestCase):
+    """The optional Needs column names the rows that must ship first; blank means nobody has reviewed it."""
+
+    _NEEDS_HEAD = "| ID | Capability | Needs | State |\n| --- | --- | --- | --- |\n"
+
+    def _findings(self, rows: str) -> list[tuple[str, int, str]]:
+        with tempfile.TemporaryDirectory() as tmp:
+            write_file(Path(tmp), "docs/backlog.md", self._NEEDS_HEAD + rows)
+            findings = run_audit(Path(tmp), scope="backlog")
+        self.assertTrue(all(f.fix and f.severity == "error" for f in findings))
+        return [(f.code, f.line, f.message) for f in findings]
+
+    def test_known_ids_none_and_blank_are_clean(self) -> None:
+        rows = (
+            "| SL-001 | A | none | shipped |\n| SL-002 | B | SL-001 | shipped |\n"
+            "| SL-003 | C | `SL-001`, SL-002 | open |\n| SL-004 | D | | open |\n"
+        )
+        self.assertEqual(self._findings(rows), [])
+
+    def test_text_that_is_neither_ids_nor_none_is_reported(self) -> None:
+        for cell in ("unsure", "—", "SL-001 and SL-002", "SL-001,", "none, SL-001"):
+            with self.subTest(cell=cell):
+                (finding,) = self._findings(f"| SL-001 | A | none | open |\n| SL-002 | B | none | open |\n| SL-003 | C | {cell} | open |\n")
+                self.assertEqual(finding[:2], ("backlog.invalid_needs", 5))
+                self.assertIn(repr(cell), finding[2])
+
+    def test_an_id_no_row_has_is_reported(self) -> None:
+        (finding,) = self._findings("| SL-001 | A | SL-009 | open |\n")
+        self.assertEqual(finding, ("backlog.unknown_need", 3, "SL-001 needs SL-009, which no backlog row has"))
+
+    def test_a_cycle_is_reported_once_without_the_rows_that_only_wait_for_it(self) -> None:
+        rows = "| SL-001 | A | SL-003 | open |\n| SL-002 | B | SL-001 | open |\n| SL-003 | C | SL-002 | open |\n| SL-004 | D | SL-003 | open |\n"
+        self.assertEqual(self._findings(rows), [("backlog.needs_cycle", 3, "Rows need each other in a cycle: SL-001, SL-002, SL-003")])
+
+    def test_a_row_that_needs_itself_is_a_cycle(self) -> None:
+        self.assertEqual([f[0] for f in self._findings("| SL-001 | A | SL-001 | open |\n")], ["backlog.needs_cycle"])
+
+    def test_a_row_shipped_before_its_need_is_reported(self) -> None:
+        (finding,) = self._findings("| SL-001 | A | none | open |\n| SL-002 | B | SL-001 | shipped |\n")
+        self.assertEqual(finding, ("backlog.shipped_before_need", 4, "SL-002 is shipped but needs SL-001, which is not"))
+
+    def test_a_need_may_live_in_another_table(self) -> None:
+        self.assertEqual(self._findings("| SL-002 | B | SL-001 | open |\n\n" + _HEAD + "| SL-001 | A | shipped |\n"), [])
+
+
 if __name__ == "__main__":
     unittest.main()
