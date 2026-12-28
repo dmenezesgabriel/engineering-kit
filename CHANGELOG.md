@@ -2,6 +2,13 @@
 
 Written by [release-please](https://github.com/googleapis/release-please) from [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) when its release PR is merged; versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). A skill renamed or removed, or a change to a script's JSON-lines output, is breaking (`feat!:` or a `BREAKING CHANGE:` footer; a minor bump while 0.x). A new skill or check is `feat:` (minor). A change to what a skill tells the agent, or a script fix, is `fix:` (patch). `docs:`, `test:`, `build:`, `ci:` and `chore:` do not cut a release.
 
+## [0.4.0](https://github.com/dmenezesgabriel/engineering-kit/compare/v0.3.0...v0.4.0) (2026-12-28)
+
+
+### Features
+
+* **backlog:** declare in a Needs column which rows must ship first ([#27](https://github.com/dmenezesgabriel/engineering-kit/issues/27)) ([1094619](https://github.com/dmenezesgabriel/engineering-kit/commit/10946194547fc331257f98b71a88d5e2d8f2f232))
+
 ## [0.3.0](https://github.com/dmenezesgabriel/engineering-kit/compare/v0.2.0...v0.3.0) (2026-12-23)
 
 
