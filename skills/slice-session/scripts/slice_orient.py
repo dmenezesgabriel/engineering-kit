@@ -31,6 +31,8 @@ _ITEM_ID = re.compile(r"^([A-Z]+-?\d+[a-z0-9]*)$")
 _ADR_NUM = re.compile(r"^(\d{4})-.*\.md$")
 _ADR_REF = re.compile(r"\bADR-\d{4}\b")
 _GAP_REF = re.compile(r"\bGAP-\d+\b")
+# Stricter than `is_shipped`, which also takes "shipped (partly)": a doubtful state must hold a row back, not release it.
+_FULLY_SHIPPED = re.compile(r"shipped(\s+—.*)?$", re.IGNORECASE)
 _TASK_RE = re.compile(r"^\s*-\s+\[([ xX])\]\s+(.+?)\s*$")
 
 
@@ -53,6 +55,7 @@ class BacklogItem:
     is_next: bool
     line_number: int
     row_bytes: int
+    needs_cell: str = ""
 
 
 @dataclass(frozen=True)
@@ -154,7 +157,7 @@ def _header_columns(cells: Sequence[str]) -> tuple[int, int, int, bool] | None:
     state_col = next((i for i, n in enumerate(names) if n in {"state", "status"}), None)
     if id_col is None or state_col is None:
         return None
-    summary_col = next((i for i in range(len(names)) if i not in {id_col, state_col}), id_col)
+    summary_col = next((i for i in range(len(names)) if i not in {id_col, state_col, _needs_column(cells)}), id_col)
     return id_col, summary_col, state_col, names[id_col] == "milestone"
 
 
@@ -168,10 +171,29 @@ def _clean_item_id(cell: str, *, allow_label: bool = False) -> str | None:
     return None
 
 
+def _needs_column(header: Sequence[str]) -> int | None:
+    found = [i for i, raw in enumerate(header) if raw.strip("`* ").lower() == "needs"]
+    return found[0] if len(found) == 1 else None
+
+
+def _needs_cell(cells: Sequence[str], column: int | None) -> str:
+    return cells[column].strip("* ") if column is not None and column < len(cells) else ""
+
+
+def _parse_needs(cell: str) -> tuple[str, ...] | None:
+    """The ids a Needs cell lists, `()` for `none`, or None when it is blank or says anything else."""
+    if cell.strip("` ").lower() == "none":
+        return ()
+    ids = [_clean_item_id(part) for part in cell.split(",")]
+    known = tuple(item_id for item_id in ids if item_id is not None)
+    return known if len(known) == len(ids) else None
+
+
 def parse_backlog_items(markdown: str) -> list[BacklogItem]:
     """Parse ledger items from markdown tables with ID/Milestone and State/Status columns."""
     items: list[BacklogItem] = []
     cols: tuple[int, int, int, bool] | None = None
+    needs_col: int | None = None
     in_fence = False
     for line_no, line in enumerate(markdown.splitlines(), start=1):
         stripped = line.strip()
@@ -186,7 +208,7 @@ def parse_backlog_items(markdown: str) -> list[BacklogItem]:
             continue
         detected = _header_columns(cells)
         if detected is not None:
-            cols = detected
+            cols, needs_col = detected, _needs_column(cells)
             continue
         # Row identity needs only the ID and state cells, like find-doc-drift (ADR-0002); a short row has no summary.
         if cols is None or max(cols[0], cols[2]) >= len(cells):
@@ -207,8 +229,29 @@ def parse_backlog_items(markdown: str) -> list[BacklogItem]:
             is_next="← next" in state,
             line_number=line_no,
             row_bytes=len(line.encode("utf-8")),
+            needs_cell=_needs_cell(cells, needs_col),
         ))
     return items
+
+
+def _shipped_ids(items: Sequence[BacklogItem]) -> set[str]:
+    pending = {item.item_id for item in items if not _FULLY_SHIPPED.match(item.state.strip("`* "))}
+    return {item.item_id for item in items} - pending
+
+
+def ready_item_ids(items: Sequence[BacklogItem]) -> list[str]:
+    """Ids of the open rows whose reviewed Needs have all shipped; a row with a blank Needs cell is never ready.
+
+    Example: `ready_item_ids(parse_backlog_items(text))` -> `["SL-003", "SL-007"]`.
+    """
+    shipped = _shipped_ids(items)
+    ready: list[str] = []
+    for item in items:
+        needs = _parse_needs(item.needs_cell)
+        is_open = re.match(r"open\b", item.state.strip("`* "), re.IGNORECASE) is not None
+        if is_open and needs is not None and shipped.issuperset(needs):
+            ready.append(item.item_id)
+    return ready
 
 
 def _git_output(root: Path, *args: str) -> str | None:
@@ -301,9 +344,9 @@ def _next_item_payload(layout: RepoLayout, item: BacklogItem) -> tuple[dict[str,
 def _orient_backlog(
     layout: RepoLayout,
     max_row_bytes: int,
-) -> tuple[dict[str, object] | None, dict[str, object], list[str]]:
+) -> tuple[dict[str, object] | None, list[str], dict[str, object], list[str]]:
     if layout.backlog is None or not layout.backlog.is_file():
-        return None, {"exists": False}, []
+        return None, [], {"exists": False}, []
     raw_bytes = layout.backlog.read_bytes()
     items = parse_backlog_items(raw_bytes.decode("utf-8"))
     warnings: list[str] = []
@@ -314,6 +357,9 @@ def _orient_backlog(
     if marked:
         if marked[0].is_shipped:
             warnings.append(f"{marked[0].item_id} is shipped but still carries '← next'")
+        waiting_for = set(_parse_needs(marked[0].needs_cell) or ()) - _shipped_ids(items)
+        if waiting_for:
+            warnings.append(f"{marked[0].item_id} carries '← next' but needs {', '.join(sorted(waiting_for))}, which has not shipped")
         next_payload, item_warnings = _next_item_payload(layout, marked[0])
         warnings.extend(item_warnings)
     if not marked:
@@ -330,7 +376,7 @@ def _orient_backlog(
         "open_count": sum(1 for it in items if not it.is_shipped),
         "oversized_rows": long_rows,
     }
-    return next_payload, stats, warnings
+    return next_payload, ready_item_ids(items), stats, warnings
 
 
 def build_orientation(root: Path, *, commit_limit: int = 10, max_row_bytes: int = 2000) -> dict[str, object]:
@@ -344,7 +390,7 @@ def build_orientation(root: Path, *, commit_limit: int = 10, max_row_bytes: int 
     warnings: list[str] = []
     if git["dirty"]:
         warnings.append("Working tree has uncommitted changes — inspect before starting new work")
-    next_payload, backlog_stats, bl_warnings = _orient_backlog(layout, max_row_bytes)
+    next_payload, ready_items, backlog_stats, bl_warnings = _orient_backlog(layout, max_row_bytes)
     warnings.extend(bl_warnings)
     return {
         "layout": {
@@ -356,6 +402,7 @@ def build_orientation(root: Path, *, commit_limit: int = 10, max_row_bytes: int 
         },
         "git": git,
         "next_item": next_payload,
+        "ready_items": ready_items,
         "backlog_stats": backlog_stats,
         "warnings": warnings,
     }

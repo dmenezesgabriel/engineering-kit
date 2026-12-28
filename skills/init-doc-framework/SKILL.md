@@ -36,7 +36,7 @@ Fill in the scaffolded files from observed repo facts and user goals — ask con
 
 1. **`architecture.md` (arc42)**: fill §1 (goals, quality goals, out of scope), §2 (constraints), §3 (context), §4 (solution strategy), §5 (building blocks), §8 (cross-cutting testing/error/logging/UX rules), §10 (verification & quality gate commands), and §12 (glossary) with real system facts so sessions stay self-contained without needing external agent files.
 2. **Initial MADR ADRs (`0002-...`)**: record any already-settled stack, persistence, or boundary choices using `0000-template.md` (`https://github.com/adr/madr`), citing only durable sources of truth.
-3. **`backlog.md`**: replace the starter Phase 1 exit demo, milestones, and `SL-001` placeholder row with real, user-visible vertical slices ordered tracer-bullet first, keeping `**open ← next**` on `SL-001` only.
+3. **`backlog.md`**: replace the starter Phase 1 exit demo, milestones, and `SL-001` placeholder row with real, user-visible vertical slices ordered tracer-bullet first, keeping `**open ← next**` on `SL-001` only. Fill **Needs** by reading the code each row touches, and leave it blank where you are not sure.
 4. **`research/gaps.md`** (and `feature-census.md` if `--with-research-repos`): record initial measured gaps (`GAP-NNN`) or delete `gaps.md` if the repo is greenfield with no shipped gaps yet.
 5. **No `AGENTS.md` / `CLAUDE.md` dependency**: the framework is self-contained inside `maintainer/` (or `docs/`). Never require `AGENTS.md` or `CLAUDE.md`; if a repo already uses one, a short optional pointer to `backlog.md` and `architecture.md` is enough — keep build gates and rules in `architecture.md` and `backlog.md`, not duplicated outside.
 

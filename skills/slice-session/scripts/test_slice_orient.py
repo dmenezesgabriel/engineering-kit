@@ -214,5 +214,57 @@ class WhenBuildingAdrIndexAndCli(unittest.TestCase):
                 self.assertEqual(main([empty_dir]), 2)
 
 
+class WhenListingReadyItems(unittest.TestCase):
+    """`ready_items` is what may be worked on at the same time: open, needs reviewed, and every need shipped."""
+
+    def _ready(self, rows: str) -> object:
+        with tempfile.TemporaryDirectory() as tmp:
+            _write(Path(tmp), "docs/backlog.md", "| ID | Needs | Capability | State |\n| --- | --- | --- | --- |\n" + rows)
+            return build_orientation(Path(tmp))["ready_items"]
+
+    def test_lists_open_rows_whose_needs_have_shipped(self) -> None:
+        rows = (
+            "| SL-001 | none | A | shipped |\n| SL-002 | SL-001 | B | **open ← next** |\n| SL-003 | none | C | open |\n"
+            "| SL-004 | SL-001, SL-002 | D | open |\n| SL-005 | none | E | partial |\n"
+        )
+        self.assertEqual(self._ready(rows), ["SL-002", "SL-003"])
+
+    def test_leaves_out_rows_whose_needs_are_blank_unreadable_or_unknown(self) -> None:
+        self.assertEqual(self._ready("| SL-001 | | A | open |\n| SL-002 | unsure | B | open |\n| SL-003 | SL-009 | C | open |\n"), [])
+
+    def test_a_need_is_met_by_shipped_alone_or_with_a_note_after_a_dash_and_by_no_other_wording(self) -> None:
+        states = {"shipped": True, "**Shipped**": True, "shipped — demo on real data": True, "shipped (partly)": False, "shipped? no": False}
+        for state, expected in states.items():
+            with self.subTest(state=state):
+                ready = self._ready(f"| SL-001 | none | A | {state} |\n| SL-002 | SL-001 | B | open |\n")
+                self.assertEqual(ready, ["SL-002"] if expected else [])
+
+    def test_two_needs_columns_make_no_row_ready(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            head = "| ID | Capability | Needs | Needs | State |\n| --- | --- | --- | --- | --- |\n"
+            _write(Path(tmp), "docs/backlog.md", head + "| SL-001 | A | none | none | open |\n| SL-002 | B | none | SL-001 | open |\n")
+            self.assertEqual(build_orientation(Path(tmp))["ready_items"], [])
+
+    def test_warns_when_the_next_row_needs_one_that_has_not_shipped(self) -> None:
+        for needs, warned in (("SL-002", True), ("none", False), ("", False)):
+            with self.subTest(needs=needs), tempfile.TemporaryDirectory() as tmp:
+                head = "| ID | Capability | Needs | State |\n| --- | --- | --- | --- |\n"
+                _write(Path(tmp), "docs/backlog.md", head + f"| SL-001 | A | {needs} | open ← next |\n| SL-002 | B | none | open |\n")
+                warnings = cast(list[str], build_orientation(Path(tmp))["warnings"])
+                self.assertEqual("SL-001 carries '← next' but needs SL-002, which has not shipped" in warnings, warned)
+
+    def test_an_id_with_both_a_shipped_and_an_open_row_does_not_count_as_shipped(self) -> None:
+        self.assertEqual(self._ready("| SL-001 | | A | shipped |\n| SL-001 | | A2 | open |\n| SL-002 | SL-001 | B | open |\n"), [])
+
+    def test_a_backlog_without_the_column_has_none(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            _sample_repo(Path(tmp))
+            self.assertEqual(build_orientation(Path(tmp))["ready_items"], [])
+
+    def test_the_needs_cell_is_not_taken_for_the_summary(self) -> None:
+        (item,) = parse_backlog_items("| ID | Needs | Capability | State |\n| --- | --- | --- | --- |\n| SL-001 | none | A | open |\n")
+        self.assertEqual(item.summary, "A")
+
+
 if __name__ == "__main__":
     unittest.main()

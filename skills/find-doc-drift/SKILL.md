@@ -14,7 +14,7 @@ ekit drift <repo-root> [--scope all|backlog|adr|arc42|prd|code] [--min-severity 
 
 Output is one JSON object per finding on stdout (`path`, `line`, `severity`, `code`, `message`, `fix`); errors go to stderr. Pass `--rev <git-rev>` to audit a committed snapshot via lock-free `git archive` (avoids working-tree races when called asynchronously after a commit); pass `--summary` to append a trailing `{"summary": true, "errors": N, "warnings": M}` line when findings are emitted. Exit `0` none at or above `--min-severity`, `1` findings reported, `2` bad input or no doc framework found.
 
-A finding is a signal, not rigid bureaucracy. Use `--min-severity error` in pre-commit/CI gates for hard lifetime invariants (duplicate ADR numbers, multiple/shipped `← next` markers, dangling shipped PRDs, broken relative Markdown links across durable docs, missing `research_repo/` paths in active PRDs, and ephemeral paths leaking into durable docs or source comments), and review `warning` findings (missing dates, oversized backlog rows, missing arc42 sections) with judgment.
+A finding is a signal, not rigid bureaucracy. Use `--min-severity error` in pre-commit/CI gates for hard lifetime invariants (duplicate ADR numbers, multiple/shipped `← next` markers, unknown, circular or unshipped `Needs`, dangling shipped PRDs, broken relative Markdown links across durable docs, missing `research_repo/` paths in active PRDs, and ephemeral paths leaking into durable docs or source comments), and review `warning` findings (missing dates, oversized backlog rows, missing arc42 sections) with judgment.
 
 ## Auto-discovery and overrides
 

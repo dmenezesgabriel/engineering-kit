@@ -32,6 +32,7 @@ ID prefixes: `ADR-NNNN` decision · `SL-NNN` slice · `GAP-NNN` measured gap · 
 
 - A **slice** is one user-visible capability crossing every needed layer, closed by a cold-start demo. Narrow the capability instead of cutting horizontally.
 - **Finish what we started.** Keep `← next` on at most one open row; never open a new milestone while an earlier one has an `open` or `partial` slice.
+- **Needs** holds `none`, or the ids of the rows that must ship first, separated by commas: rows this one builds on, and rows that edit the same files. Leave it blank until someone has reviewed it; a blank row is never worked on in parallel.
 - **Passing gates do not make a slice usable.** Record before/after measurements in the demo and track shipped-but-broken behavior as `GAP-NNN` rows in [`research/gaps.md`]({{ gaps_link }}).
 - A slice PRD is written when picked up and **deleted on ship** ([ADR-0001]({{ adr0001_link }})); promote lasting decisions into a MADR ADR or standalone code comment first.
 - Put gate measurements in the **commit body**, never in this ledger. Edit rows in place; never append dated correction blocks.
@@ -57,9 +58,9 @@ One line per milestone until broken into slices.
 
 ### Active slices
 
-| ID | Capability | State |
-| --- | --- | --- |
-| SL-001 | Tracer-bullet vertical slice proving the core path end to end | **open ← next** |
+| ID | Capability | Needs | State |
+| --- | --- | --- | --- |
+| SL-001 | Tracer-bullet vertical slice proving the core path end to end | none | **open ← next** |
 
 ## Known debt
 

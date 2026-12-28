@@ -16,7 +16,7 @@ Run against the target repository (use `ekit` when installed via `engineering-ki
 ekit orient <repo-root>
 ```
 
-This returns one JSON object with the discovered layout (`docs/` or `maintainer/`), `git` status + recent commits, the `← next` backlog item, its PRD path, first unchecked task `T<n>`, referenced `ADR-NNNN` / `GAP-NNN` IDs, and warnings — without reading the entire backlog.
+This returns one JSON object with the discovered layout (`docs/` or `maintainer/`), `git` status + recent commits, the `← next` backlog item, its PRD path, first unchecked task `T<n>`, referenced `ADR-NNNN` / `GAP-NNN` IDs, `ready_items` (open rows whose reviewed **Needs** have all shipped), and warnings — without reading the entire backlog.
 
 - If `git.dirty` is true, inspect uncommitted work from the interrupted session before starting anything new.
 - Need to scan architectural decisions across many ADRs? Run `ekit adr-index <repo-root> --format markdown [--query <term>]` (or `python3 -I scripts/slice_orient.py <repo-root> --adr-index --format markdown`) and open only the matching ADR(s).
@@ -26,12 +26,15 @@ This returns one JSON object with the discovered layout (`docs/` or `maintainer/
 
 - Execute **one task** (`T<n>`) of the active slice, then stop cleanly. If a task is still too large, split it in the PRD first and execute the first piece.
 - Keep slices vertical: one user-visible capability crossing every needed layer, closed by a cold-start demo. Narrow the capability instead of cutting horizontally.
+- If the task assigns you a backlog row, work on that row in place of `next_item`, and only when it is in `ready_items`; another session may be on the next row. Working alone in list order, a blank **Needs** does not stop you.
+- If you find that your row needs an unshipped one, add that id to its **Needs**, commit only that edit, and stop and report it.
 - Finish what was started: do not open a new slice while the active one is still `open` or `partial`.
 
 ## 3. Write and verify the slice PRD if missing
 
 If `next_item.prd_path` is `null` (and the row is not a docs-only research item), write the PRD from the repo's `_TEMPLATE.md` or [references/slice-prd-template.md](references/slice-prd-template.md).
 
+- When you add a backlog row, set its **Needs**: `none`, or the ids of the rows that must ship first because this one builds on them or edits the same files. Check the code; leave it blank when unsure, for the person who runs the backlog to review.
 - Keep PRDs ephemeral: they hold dense build evidence (`research_repo/` paths, file-level gap analyses, trade-off comparisons) and are deleted on ship.
 - Before starting `T1`, run [find-doc-drift](../find-doc-drift/SKILL.md) with `--scope prd` to verify deterministically that required sections are filled, no template placeholders remain, and every cited reference path exists on disk.
 
@@ -51,7 +54,7 @@ If `next_item.prd_path` is `null` (and the row is not a docs-only research item)
 - Run the repository's full quality gate plus [find-doc-drift](../find-doc-drift/SKILL.md) (`--min-severity error --git-staged` when shipping). Put gate measurements in the **commit body**, never in backlog prose.
 - Commit with a Conventional Commit and tick the completed `- [x] T<n>` checkbox in the PRD.
 - **Built vs. shipped**: when all tasks, gates, and automated demo checks pass, report the slice as `built` (or `shipped` when the repo's policy allows agent-run acceptance).
-- **On ship**: promote any lasting decision into a durable MADR ADR ([references/madr-template.md](references/madr-template.md)) or arc42 section ([references/arc42-outline.md](references/arc42-outline.md)), delete the ephemeral PRD file, edit the backlog row in place to `shipped`, and move `← next` to the next open row in the same commit.
+- **On ship**: promote any lasting decision into a durable MADR ADR ([references/madr-template.md](references/madr-template.md)) or arc42 section ([references/arc42-outline.md](references/arc42-outline.md)), delete the ephemeral PRD file, edit the backlog row in place to `shipped`, and, if the row carried `← next`, move it in the same commit to the next open row whose **Needs** have shipped. Edit no other row.
 - Stop and report: what shipped or reached `built`, what you measured, and what the next task is.
 
 Tests: `python3 -I -m unittest discover -s scripts`.

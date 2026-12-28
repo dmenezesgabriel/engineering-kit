@@ -93,6 +93,7 @@ class BacklogRow:
     is_next: bool
     line_number: int
     row_bytes: int
+    needs_cell: str = ""
 
 
 def _first_existing(root: Path, candidates: Sequence[str], *, expect_dir: bool) -> Path | None:
@@ -227,10 +228,29 @@ def _clean_item_id(cell: str, *, allow_label: bool = False) -> str | None:
     return None
 
 
+def _needs_column(header: Sequence[str]) -> int | None:
+    found = [i for i, raw in enumerate(header) if raw.strip("`* ").lower() == "needs"]
+    return found[0] if len(found) == 1 else None
+
+
+def _needs_cell(cells: Sequence[str], column: int | None) -> str:
+    return cells[column].strip("* ") if column is not None and column < len(cells) else ""
+
+
+def _parse_needs(cell: str) -> tuple[str, ...] | None:
+    """The ids a Needs cell lists, `()` for `none`, or None when it is blank or says anything else."""
+    if cell.strip("` ").lower() == "none":
+        return ()
+    ids = [_clean_item_id(part) for part in cell.split(",")]
+    known = tuple(item_id for item_id in ids if item_id is not None)
+    return known if len(known) == len(ids) else None
+
+
 def parse_backlog_rows(markdown: str) -> list[BacklogRow]:
     """Parse ledger rows from markdown tables whose header names an ID/Milestone and State/Status column."""
     rows: list[BacklogRow] = []
     cols: tuple[int, int, bool] | None = None
+    needs_col: int | None = None
     in_fence = False
     for line_no, line in enumerate(markdown.splitlines(), start=1):
         stripped = line.strip()
@@ -245,7 +265,7 @@ def parse_backlog_rows(markdown: str) -> list[BacklogRow]:
             continue
         detected = _header_indices(cells)
         if detected is not None:
-            cols = detected
+            cols, needs_col = detected, _needs_column(cells)
             continue
         if cols is None or max(cols[0], cols[1]) >= len(cells):
             continue
@@ -261,6 +281,7 @@ def parse_backlog_rows(markdown: str) -> list[BacklogRow]:
             is_next="← next" in state_cell,
             line_number=line_no,
             row_bytes=len(line.encode("utf-8")),
+            needs_cell=_needs_cell(cells, needs_col),
         ))
     return rows
 
@@ -348,6 +369,72 @@ def _check_next_markers(backlog_rel: str, rows: Sequence[BacklogRow]) -> list[Fi
     return findings
 
 
+def _ids_in_a_cycle(needs: dict[str, set[str]]) -> list[str]:
+    def reaches_itself(start: str) -> bool:
+        seen: set[str] = set()
+        pending = list(needs[start])
+        while pending:
+            current = pending.pop()
+            if current not in seen:
+                seen.add(current)
+                pending.extend(needs.get(current, ()))
+        return start in seen
+
+    return [item_id for item_id in needs if reaches_itself(item_id)]
+
+
+def _check_row_needs(backlog_rel: str, row: BacklogRow, known: set[str], shipped: set[str]) -> list[Finding]:
+    def finding(code: str, message: str, fix: str) -> Finding:
+        return Finding(path=backlog_rel, line=row.line_number, severity="error", code=code, message=message, fix=fix)
+
+    needs = _parse_needs(row.needs_cell)
+    if needs is None:
+        return [finding(
+            "backlog.invalid_needs",
+            f"{row.item_id} has Needs {row.needs_cell!r}, expected row ids separated by commas, or none",
+            "List the ids of the rows that must ship first, write none, or leave the cell blank until it is reviewed",
+        )]
+    findings = [
+        finding(
+            "backlog.unknown_need",
+            f"{row.item_id} needs {need}, which no backlog row has",
+            "Correct the id, or remove it when that row is gone for good",
+        )
+        for need in needs if need not in known
+    ]
+    if row.is_shipped:
+        findings.extend(
+            finding(
+                "backlog.shipped_before_need",
+                f"{row.item_id} is shipped but needs {need}, which is not",
+                "Correct the state of one of the rows, or remove the need if it was not one",
+            )
+            for need in needs if need in known - shipped
+        )
+    return findings
+
+
+def _check_needs(backlog_rel: str, rows: Sequence[BacklogRow]) -> list[Finding]:
+    declared = [row for row in rows if row.needs_cell]
+    known = {row.item_id for row in rows}
+    shipped = known - {row.item_id for row in rows if not row.is_shipped}
+    findings = [finding for row in declared for finding in _check_row_needs(backlog_rel, row, known, shipped)]
+    graph: dict[str, set[str]] = {}
+    for row in declared:
+        graph.setdefault(row.item_id, set()).update(_parse_needs(row.needs_cell) or ())
+    cycle = _ids_in_a_cycle(graph)
+    if cycle:
+        findings.append(Finding(
+            path=backlog_rel,
+            line=next(row.line_number for row in declared if row.item_id == cycle[0]),
+            severity="error",
+            code="backlog.needs_cycle",
+            message=f"Rows need each other in a cycle: {', '.join(cycle)}",
+            fix="Remove the need that is only a preferred order, or split a row",
+        ))
+    return findings
+
+
 def _check_dangling_prds(layout: RepoLayout, rows: Sequence[BacklogRow]) -> list[Finding]:
     if layout.prd_dir is None or not layout.prd_dir.is_dir():
         return []
@@ -392,13 +479,14 @@ def check_backlog(
     max_row_bytes: int = 2000,
     git_staged: bool = False,
 ) -> tuple[list[Finding], list[BacklogRow]]:
-    """Verify backlog pointer, PRD ship-deletion invariant, and optional row-size hygiene."""
+    """Verify backlog pointer, declared needs, PRD ship-deletion invariant, and optional row-size hygiene."""
     if layout.backlog is None or not layout.backlog.is_file():
         return [], []
     backlog_rel = _rel(layout.root, layout.backlog)
     rows = parse_backlog_rows(layout.backlog.read_text(encoding="utf-8"))
     findings = (
         _check_next_markers(backlog_rel, rows)
+        + _check_needs(backlog_rel, rows)
         + _check_dangling_prds(layout, rows)
         + _check_oversized_rows(backlog_rel, rows, max_row_bytes)
         + _check_relative_md_links(layout.backlog, backlog_rel, "docs.broken_link")
